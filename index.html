@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="id" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<link rel="icon" href="data:,">
+<title>MicKu — Your Phone. Your Microphone. Your Karaoke.</title>
+<meta name="description" content="MicKu mengubah HP Android menjadi mikrofon karaoke wireless untuk Android TV dan Google TV. Pairing QR atau kode 6 digit, tanpa cloud.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#06090a; --bg2:#0a0f10;
+    --text:#f2f6f4; --muted:#9fb0aa; --faint:#6e7f79;
+    --surface:rgba(255,255,255,.045); --surface2:rgba(255,255,255,.07);
+    --border:rgba(255,255,255,.09); --border-strong:rgba(255,255,255,.16);
+    --btn-bg:#f4f7f5; --btn-text:#0b100e;
+    --emerald:#2ee6a8; --teal:#25c7d9; --violet:#8f7df2;
+    --aurora:linear-gradient(120deg,var(--emerald),var(--teal) 52%,var(--violet));
+    --shadow:0 30px 80px rgba(0,0,0,.5);
+    --phone-bg:#0b100f; --phone-surface:rgba(255,255,255,.06);
+    --nav-bg:rgba(6,9,10,.72);
+    color-scheme:dark;
+  }
+  [data-theme="light"]{
+    --bg:#eef3f1; --bg2:#e6eeeb;
+    --text:#101613; --muted:#54655e; --faint:#7c8d86;
+    --surface:rgba(255,255,255,.62); --surface2:rgba(255,255,255,.85);
+    --border:rgba(18,36,30,.1); --border-strong:rgba(18,36,30,.18);
+    --btn-bg:#161d1a; --btn-text:#f4f7f5;
+    --shadow:0 30px 70px rgba(30,60,50,.16);
+    --phone-bg:#f7faf8; --phone-surface:rgba(18,36,30,.05);
+    --nav-bg:rgba(238,243,241,.78);
+    color-scheme:light;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased; line-height:1.6;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    transition:background .35s ease,color .35s ease;
+    overflow-x:hidden;
+  }
+  /* Aurora ambience — terkendali, bukan dekorasi ramai */
+  .aurora{position:fixed; inset:0; z-index:-1; overflow:hidden; pointer-events:none}
+  .aurora::before,.aurora::after{content:""; position:absolute; border-radius:50%; filter:blur(90px)}
+  .aurora::before{width:62vw;height:62vw;min-width:420px;min-height:420px;top:-32vw;left:-14vw;
+    background:radial-gradient(circle at 35% 35%,rgba(46,230,168,.20),rgba(37,199,217,.10) 55%,transparent 72%)}
+  .aurora::after{width:54vw;height:54vw;min-width:380px;min-height:380px;top:-18vw;right:-16vw;
+    background:radial-gradient(circle at 60% 40%,rgba(143,125,242,.18),rgba(37,199,217,.07) 55%,transparent 72%)}
+  [data-theme="light"] .aurora::before{background:radial-gradient(circle at 35% 35%,rgba(46,230,168,.28),rgba(37,199,217,.14) 55%,transparent 72%)}
+  [data-theme="light"] .aurora::after{background:radial-gradient(circle at 60% 40%,rgba(143,125,242,.24),rgba(37,199,217,.10) 55%,transparent 72%)}
+  .aurora .floor{position:absolute;left:0;right:0;bottom:0;height:46vh;
+    background:linear-gradient(to top,var(--bg2),transparent);opacity:.55}
+
+  .wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+  a{color:inherit}
+  button{font:inherit;cursor:pointer}
+  :focus-visible{outline:2px solid var(--teal);outline-offset:3px;border-radius:8px}
+
+  /* ---------- Nav ---------- */
+  header{position:sticky;top:0;z-index:40;background:var(--nav-bg);
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border-bottom:1px solid var(--border)}
+  .nav{display:flex;align-items:center;gap:18px;height:64px}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:800;font-size:1.12rem;letter-spacing:-.02em}
+  .brand .ring{width:34px;height:34px;flex:none}
+  .nav nav{display:flex;gap:4px;margin-left:auto}
+  .nav nav a{text-decoration:none;color:var(--muted);font-weight:600;font-size:.92rem;
+    padding:10px 12px;border-radius:10px;min-height:44px;display:inline-flex;align-items:center}
+  .nav nav a:hover{color:var(--text);background:var(--surface)}
+  .icon-btn{width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;
+    border:1px solid var(--border);background:var(--surface);color:var(--text)}
+  .icon-btn:hover{border-color:var(--border-strong)}
+  .icon-btn svg{width:19px;height:19px}
+  [data-theme="dark"] .icon-sun{display:block}[data-theme="dark"] .icon-moon{display:none}
+  [data-theme="light"] .icon-sun{display:none}[data-theme="light"] .icon-moon{display:block}
+  .nav .cta{margin-left:2px}
+
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    border-radius:999px;border:1px solid transparent;text-decoration:none;
+    font-weight:700;min-height:48px;padding:12px 22px;font-size:.98rem;
+    transition:transform .15s ease,border-color .15s ease,background .15s ease}
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:var(--btn-bg);color:var(--btn-text)}
+  .btn-glass{background:var(--surface);border-color:var(--border-strong);color:var(--text);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  .btn-glass:hover{background:var(--surface2)}
+  .btn svg{width:19px;height:19px;flex:none}
+  .btn small{display:block;font-weight:600;font-size:.76rem;opacity:.62;line-height:1.25}
+  .btn .btn-text{text-align:left;line-height:1.25}
+
+  /* Logo ring */
+  .ring{position:relative;border-radius:50%;display:grid;place-items:center;
+    background:var(--surface)}
+  .ring::before{content:"";position:absolute;inset:0;border-radius:50%;padding:2px;
+    background:var(--aurora);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude}
+  .ring svg{width:46%;height:46%}
+
+  /* ---------- Hero ---------- */
+  .hero{text-align:center;padding:72px 0 0}
+  .hero .ring{width:104px;height:104px;margin:0 auto 26px;
+    box-shadow:0 18px 50px rgba(37,199,217,.14),inset 0 1px 0 rgba(255,255,255,.14)}
+  .hero h1{font-size:clamp(3.4rem,9vw,5.6rem);line-height:1.02;letter-spacing:-.035em;
+    margin:0;font-weight:800}
+  .tagline{font-size:clamp(1.05rem,2.6vw,1.35rem);font-weight:600;color:var(--muted);
+    margin:14px 0 0;letter-spacing:-.01em}
+  .tagline b{color:var(--text);font-weight:700}
+  .hero .lead{max-width:640px;margin:22px auto 0;color:var(--muted);font-size:1.06rem}
+  .hero .lead b{color:var(--text)}
+  .example-pill{display:inline-flex;align-items:center;gap:8px;margin-top:26px;
+    padding:8px 16px;border-radius:999px;border:1px dashed var(--border-strong);
+    background:var(--surface);color:var(--muted);font-size:.86rem;font-weight:600}
+  .example-pill .dot{width:8px;height:8px;border-radius:50%;background:var(--emerald);flex:none}
+  .downloads{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:20px}
+  .downloads .btn{min-height:62px;padding:12px 26px;border-radius:20px;font-size:1.02rem}
+  .hero-note{margin:16px auto 0;color:var(--faint);font-size:.88rem;max-width:560px}
+
+  /* ---------- Mockup composition ---------- */
+  .stage{position:relative;margin:64px auto 0;max-width:980px;padding:0 6px}
+  .tv{position:relative;margin-right:168px;border-radius:26px;border:1px solid var(--border-strong);
+    background:linear-gradient(150deg,var(--surface2),var(--surface));
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:var(--shadow);padding:clamp(22px,4.5vw,44px);
+    display:grid;grid-template-columns:1.25fr .75fr;gap:clamp(20px,4vw,44px);align-items:center;text-align:left}
+  .tv::after{content:"";position:absolute;left:50%;bottom:-26px;transform:translateX(-50%);
+    width:180px;height:26px;border-radius:0 0 14px 14px;
+    background:linear-gradient(to bottom,var(--border-strong),transparent);opacity:.5}
+  .tv .tv-brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:1.3rem;letter-spacing:-.02em}
+  .tv .tv-brand .ring{width:42px;height:42px;margin:0}
+  .tv h3{margin:22px 0 6px;font-size:clamp(1.5rem,3.4vw,2.1rem);letter-spacing:-.025em;line-height:1.2}
+  .tv p{margin:0;color:var(--muted);max-width:42ch}
+  .code-row{display:flex;gap:8px;margin-top:24px;flex-wrap:wrap}
+  .code-row span{width:46px;height:56px;display:grid;place-items:center;border-radius:12px;
+    border:1px solid var(--border-strong);background:var(--surface);
+    font-size:1.45rem;font-weight:800;font-variant-numeric:tabular-nums}
+  .code-label{margin-top:10px;color:var(--faint);font-size:.84rem;font-weight:600}
+  .qr-card{background:#f7faf8;border-radius:20px;padding:20px;text-align:center;color:#101613;
+    box-shadow:0 16px 40px rgba(0,0,0,.28)}
+  .qr-card svg{width:100%;max-width:190px;height:auto;display:block;margin:0 auto}
+  .qr-card p{color:#54655e;font-size:.86rem;font-weight:600;margin:14px 0 0}
+  .phone{position:absolute;right:0;bottom:-58px;width:218px;
+    border-radius:38px;border:1px solid var(--border-strong);
+    background:var(--phone-bg);box-shadow:var(--shadow);padding:22px 18px 14px;text-align:center}
+  .phone .status{display:flex;justify-content:space-between;align-items:center;
+    color:var(--faint);font-size:.72rem;font-weight:700;margin-bottom:20px}
+  .phone .status .theme-ic{width:26px;height:26px;border-radius:50%;border:1px solid var(--border);
+    display:grid;place-items:center;color:var(--muted)}
+  .phone .status .theme-ic svg{width:13px;height:13px}
+  .phone .ring{width:76px;height:76px;margin:0 auto 14px}
+  .phone .p-name{font-size:1.7rem;font-weight:800;letter-spacing:-.03em;line-height:1.1}
+  .phone .p-tag{color:var(--muted);font-size:.68rem;font-weight:600;margin-top:4px}
+  .phone .p-status{display:inline-flex;align-items:center;gap:7px;margin-top:18px;
+    padding:6px 13px;border-radius:999px;background:var(--phone-surface);
+    font-size:.74rem;font-weight:700;color:var(--muted)}
+  .phone .p-status i{width:7px;height:7px;border-radius:50%;background:var(--emerald)}
+  .phone .p-btn{margin-top:12px;border-radius:999px;background:var(--btn-bg);color:var(--btn-text);
+    font-weight:700;font-size:.86rem;padding:13px 10px;display:flex;align-items:center;justify-content:center;gap:8px}
+  .phone .p-btn svg{width:16px;height:16px}
+  .phone .p-row{display:flex;justify-content:space-between;align-items:center;
+    padding:12px 2px;border-bottom:1px solid var(--border);font-size:.82rem;text-align:left}
+  .phone .p-row b{font-weight:700}
+  .phone .p-row span{color:var(--faint);font-weight:600;font-size:.74rem}
+  .phone .p-nav{display:flex;justify-content:space-around;margin-top:12px;color:var(--faint)}
+  .phone .p-nav div{font-size:.6rem;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .phone .p-nav svg{width:17px;height:17px}
+  .phone .p-nav .on{color:var(--text)}
+  .phone .p-nav .on::after{content:"";width:5px;height:5px;border-radius:50%;background:var(--teal)}
+  .stage-caption{margin:92px auto 0;text-align:center;color:var(--faint);font-size:.88rem;font-weight:600}
+
+  /* ---------- Trust strip ---------- */
+  .strip{margin-top:54px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+    display:grid;grid-template-columns:repeat(4,1fr)}
+  .strip div{padding:22px 18px;text-align:center}
+  .strip div+div{border-left:1px solid var(--border)}
+  .strip b{display:block;font-size:1.02rem;letter-spacing:-.01em}
+  .strip span{color:var(--faint);font-size:.84rem;font-weight:600}
+
+  /* ---------- Sections ---------- */
+  section{padding:88px 0 0}
+  .sec-head{max-width:640px}
+  .sec-head h2{font-size:clamp(1.9rem,4.6vw,2.7rem);letter-spacing:-.03em;line-height:1.15;margin:0;font-weight:800}
+  .sec-head p{color:var(--muted);margin:14px 0 0;font-size:1.02rem}
+
+  /* Fitur */
+  .features{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(28px,5vw,64px);margin-top:44px;align-items:start}
+  .feat-list{border-top:1px solid var(--border)}
+  .feat{display:flex;gap:18px;padding:24px 4px;border-bottom:1px solid var(--border)}
+  .feat .f-ic{width:46px;height:46px;flex:none;border-radius:50%;border:1px solid var(--border);
+    background:var(--surface);display:grid;place-items:center;color:var(--text)}
+  .feat .f-ic svg{width:21px;height:21px}
+  .feat h3{margin:2px 0 5px;font-size:1.08rem;letter-spacing:-.015em}
+  .feat p{margin:0;color:var(--muted);font-size:.95rem}
+  .glass{background:var(--surface);border:1px solid var(--border);border-radius:26px;
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+  .audio-panel{padding:28px;position:sticky;top:92px}
+  .audio-panel .ap-head{display:flex;justify-content:space-between;align-items:baseline}
+  .audio-panel .ap-head b{font-size:1.25rem;letter-spacing:-.02em}
+  .audio-panel .ap-head span{color:var(--faint);font-size:.84rem;font-weight:700}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 26px}
+  .chips span{padding:8px 15px;border-radius:999px;background:var(--phone-surface);
+    color:var(--muted);font-size:.84rem;font-weight:700}
+  .chips span.on{background:var(--btn-bg);color:var(--btn-text)}
+  .eq{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;text-align:center}
+  .eq .band{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .eq .val{font-size:.8rem;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+  .eq .track{position:relative;width:5px;height:132px;border-radius:99px;background:var(--border-strong)}
+  .eq .track i{position:absolute;left:50%;transform:translate(-50%,50%);
+    width:21px;height:21px;border-radius:50%;background:var(--btn-bg);
+    border:2px solid var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  .eq .hz{font-size:.76rem;color:var(--faint);font-weight:700}
+  .audio-panel .ap-note{margin:24px 0 0;color:var(--muted);font-size:.9rem;
+    border-top:1px solid var(--border);padding-top:18px}
+
+  /* Cara pasang */
+  .install{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:44px}
+  .install .glass{padding:30px}
+  .install .i-head{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+  .install .i-head .f-ic{width:48px;height:48px;border-radius:16px;border:1px solid var(--border);
+    background:var(--surface);display:grid;place-items:center}
+  .install .i-head svg{width:23px;height:23px}
+  .install h3{margin:0;font-size:1.22rem;letter-spacing:-.02em}
+  .install .i-sub{color:var(--faint);font-size:.86rem;font-weight:700}
+  .steps{list-style:none;margin:18px 0 0;padding:0;counter-reset:step}
+  .steps li{counter-increment:step;position:relative;padding:0 0 18px 46px;color:var(--muted);font-size:.96rem}
+  .steps li:last-child{padding-bottom:2px}
+  .steps li::before{content:counter(step);position:absolute;left:0;top:-2px;
+    width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+    border:1px solid var(--border-strong);background:var(--surface);
+    color:var(--text);font-weight:800;font-size:.86rem}
+  .steps b{color:var(--text)}
+  .notice{margin-top:22px;border:1px solid var(--border);border-radius:20px;
+    background:var(--surface);padding:20px 24px;color:var(--muted);font-size:.95rem;
+    display:flex;gap:14px;align-items:flex-start}
+  .notice svg{width:22px;height:22px;flex:none;margin-top:2px;color:var(--teal)}
+  .notice b{color:var(--text)}
+
+  /* Syarat TV */
+  .compat{margin-top:44px;border-top:1px solid var(--border)}
+  .compat .row{display:grid;grid-template-columns:52px 1fr 1.2fr;gap:18px;align-items:center;
+    padding:24px 4px;border-bottom:1px solid var(--border)}
+  .compat .mark{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+    border:1px solid var(--border);background:var(--surface)}
+  .compat .mark svg{width:18px;height:18px}
+  .compat .ok{color:var(--emerald)} .compat .no{color:#f08a7a}
+  .compat h3{margin:0;font-size:1.05rem;letter-spacing:-.015em}
+  .compat p{margin:0;color:var(--muted);font-size:.95rem}
+
+  /* Versi */
+  .versions{margin-top:44px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .versions .glass{padding:30px}
+  .v-tag{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:999px;
+    font-size:.8rem;font-weight:800;border:1px solid var(--border-strong);background:var(--surface)}
+  .v-tag i{width:7px;height:7px;border-radius:50%;background:var(--violet)}
+  .v-tag.live i{background:var(--emerald)}
+  .versions h3{margin:16px 0 4px;font-size:1.35rem;letter-spacing:-.02em}
+  .versions .v-sub{color:var(--faint);font-weight:700;font-size:.88rem}
+  .versions ul{margin:18px 0 0;padding:0;list-style:none}
+  .versions li{padding:9px 0 9px 26px;position:relative;color:var(--muted);font-size:.95rem;
+    border-top:1px solid var(--border)}
+  .versions li::before{content:"";position:absolute;left:2px;top:19px;width:7px;height:7px;
+    border-radius:50%;background:var(--aurora)}
+
+  /* Privasi */
+  .privacy{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:44px}
+  .privacy .glass{padding:28px}
+  .privacy .f-ic{width:46px;height:46px;border-radius:50%;border:1px solid var(--border);
+    background:var(--surface);display:grid;place-items:center;margin-bottom:16px}
+  .privacy .f-ic svg{width:21px;height:21px}
+  .privacy h3{margin:0 0 6px;font-size:1.05rem;letter-spacing:-.015em}
+  .privacy p{margin:0;color:var(--muted);font-size:.94rem}
+
+  /* Saweria */
+  .support{margin-top:88px;border-radius:30px;padding:clamp(34px,6vw,56px);text-align:center;
+    position:relative;overflow:hidden}
+  .support::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(560px 260px at 50% -40px,rgba(46,230,168,.16),transparent 70%),
+               radial-gradient(480px 240px at 85% 120%,rgba(143,125,242,.14),transparent 70%)}
+  .support>*{position:relative}
+  .support .ring{width:64px;height:64px;margin:0 auto 20px}
+  .support h2{margin:0;font-size:clamp(1.7rem,4vw,2.3rem);letter-spacing:-.03em}
+  .support p{color:var(--muted);max-width:520px;margin:14px auto 26px}
+  .support .addr{margin-top:14px;color:var(--faint);font-size:.88rem;font-weight:700}
+
+  /* Footer */
+  footer{margin-top:88px;border-top:1px solid var(--border);padding:44px 0 54px}
+  .foot{display:flex;flex-wrap:wrap;gap:26px;align-items:flex-start;justify-content:space-between}
+  .foot .brand{font-size:1.05rem}
+  .foot .who{color:var(--muted);font-size:.92rem;margin-top:10px;max-width:38ch}
+  .foot .links{display:flex;flex-direction:column;gap:4px}
+  .foot .links a,.foot .links .foot-item{color:var(--muted);text-decoration:none;font-weight:600;font-size:.94rem;
+    padding:8px 4px;min-height:40px;display:inline-flex;align-items:center;gap:9px}
+  .foot .links a:hover{color:var(--text)}
+  .foot .links svg{width:17px;height:17px;flex:none}
+  .foot .fine{width:100%;color:var(--faint);font-size:.84rem;border-top:1px solid var(--border);
+    padding-top:22px;margin-top:8px}
+
+  /* Modal contoh */
+  .overlay{position:fixed;inset:0;z-index:80;background:rgba(3,6,6,.66);
+    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    display:none;place-items:center;padding:22px}
+  .overlay.open{display:grid}
+  .modal{max-width:440px;width:100%;border-radius:26px;padding:34px;text-align:center;
+    background:var(--bg2);border:1px solid var(--border-strong);box-shadow:var(--shadow)}
+  .modal .ring{width:62px;height:62px;margin:0 auto 18px}
+  .modal h3{margin:0 0 8px;font-size:1.3rem;letter-spacing:-.02em}
+  .modal p{margin:0 0 24px;color:var(--muted);font-size:.96rem}
+  .modal .btn{width:100%}
+
+  @media (max-width:860px){
+    .nav nav{display:none}
+    .tv{margin-right:118px}
+    .phone{width:196px}
+    .features,.install,.versions{grid-template-columns:1fr}
+    .audio-panel{position:static}
+    .privacy{grid-template-columns:1fr}
+    .strip{grid-template-columns:1fr 1fr}
+    .strip div:nth-child(3){border-left:none}
+    .strip div:nth-child(n+3){border-top:1px solid var(--border)}
+    .compat .row{grid-template-columns:46px 1fr}
+    .compat .row p{grid-column:2}
+  }
+  @media (max-width:640px){
+    .hero{padding-top:48px}
+    .downloads{flex-direction:column;align-items:stretch;max-width:400px;margin-left:auto;margin-right:auto}
+    .downloads .btn{justify-content:flex-start;padding-left:22px}
+    .nav .icon-btn{margin-left:auto}
+    .tv{grid-template-columns:1fr;margin-right:0;padding-bottom:196px}
+    .qr-card{max-width:230px}
+    .phone{right:8px;bottom:-72px;width:204px}
+    .stage-caption{margin-top:108px;text-align:left;padding-left:6px}
+    section{padding-top:68px}
+    .code-row span{width:40px;height:50px;font-size:1.25rem}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><div class="floor"></div></div>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="#atas" aria-label="MicKu, kembali ke atas">
+      <span class="ring" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></span>
+      MicKu
+    </a>
+    <nav aria-label="Bagian halaman">
+      <a href="#fitur">Fitur</a>
+      <a href="#pasang">Cara Pasang</a>
+      <a href="#syarat">Syarat TV</a>
+      <a href="#versi">Versi</a>
+      <a href="#privasi">Privasi</a>
+    </nav>
+    <button class="icon-btn" id="themeToggle" type="button" aria-label="Ganti mode terang atau gelap">
+      <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+    </button>
+    <a class="btn btn-primary cta" href="#unduh" style="min-height:44px;padding:10px 20px">Unduh</a>
+  </div>
+</header>
+
+<main id="atas">
+  <!-- ================= HERO ================= -->
+  <div class="wrap hero">
+    <div class="ring" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg>
+    </div>
+    <h1>MicKu</h1>
+    <p class="tagline"><b>Your Phone.</b> Your Microphone. <b>Your Karaoke.</b></p>
+    <p class="lead">MicKu mengubah <b>HP Android</b> kamu menjadi mikrofon karaoke wireless untuk
+      <b>Android TV dan Google TV</b>. Pasangkan sekali lewat QR atau kode 6 digit,
+      lalu bernyanyi — suara berjalan langsung dari HP ke TV lewat Wi-Fi rumah, tanpa server cloud.</p>
+
+    <p class="example-pill"><span class="dot"></span> Contoh situs — MicKu belum dirilis, tombol unduh di bawah masih contoh</p>
+
+    <div class="downloads" id="unduh">
+      <button class="btn btn-primary" type="button" data-download="MicKu Mobile v1.1.7">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>
+        <span class="btn-text">MicKu Mobile v1.1.7<small>untuk HP Android · file APK</small></span>
+      </button>
+      <button class="btn btn-glass" type="button" data-download="MicKu TV v1.1.7">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>
+        <span class="btn-text">MicKu TV v1.1.7<small>untuk Android TV / Google TV · file APK</small></span>
+      </button>
+    </div>
+    <p class="hero-note">Dua aplikasi terpisah: satu di HP sebagai mikrofon, satu di TV sebagai penerima.
+      MicKu belum ada di Play Store, jadi pemasangannya manual dari file APK.</p>
+
+    <!-- Mockup TV + HP -->
+    <div class="stage" aria-label="Contoh tampilan MicKu TV dan MicKu Mobile">
+      <div class="tv">
+        <div>
+          <div class="tv-brand">
+            <span class="ring" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></span>
+            MicKu TV
+          </div>
+          <h3>Siap dipasangkan.<br>Suara kamu, langsung ke layar besar.</h3>
+          <p>Buka MicKu TV, lalu pindai QR dari HP atau masukkan kode pairing berikut di MicKu Mobile.</p>
+          <div class="code-row" aria-hidden="true"><span>4</span><span>8</span><span>2</span><span>9</span><span>1</span><span>3</span></div>
+          <p class="code-label">Kode pairing 6 digit · sekali pakai, tidak disimpan</p>
+        </div>
+        <div class="qr-card">
+          <svg id="qr" viewBox="0 0 25 25" role="img" aria-label="Kode QR contoh untuk pairing"></svg>
+          <p>Pindai dengan MicKu Mobile</p>
+        </div>
+      </div>
+
+      <div class="phone" aria-hidden="true">
+        <div class="status"><span>9:40</span>
+          <span class="theme-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span>
+        </div>
+        <div class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></div>
+        <div class="p-name">MicKu</div>
+        <div class="p-tag">Your Phone. Your Microphone. Your Karaoke.</div>
+        <div><span class="p-status"><i></i>Belum terhubung</span></div>
+        <div class="p-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg>
+          Hubungkan ke TV
+        </div>
+        <div class="p-row"><b>Audio</b><span>Custom ›</span></div>
+        <div class="p-row"><b>Perangkat</b><span>TCL Smart TV ›</span></div>
+        <div class="p-nav">
+          <div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/></svg>Beranda</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4v7M6 15v5M12 4v3M12 11v9M18 4v10M18 18v2"/><circle cx="6" cy="13" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="18" cy="16" r="2"/></svg>Audio</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>Perangkat</div>
+          <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1"/></svg>Pengaturan</div>
+        </div>
+      </div>
+    </div>
+    <p class="stage-caption">Tampilan contoh Aurora Glass Premium — MicKu Mobile di HP, MicKu TV di layar televisi.</p>
+
+    <div class="strip">
+      <div><b>Tanpa cloud</b><span>suara langsung HP ke TV</span></div>
+      <div><b>Kode sekali pakai</b><span>pairing aman, tidak disimpan</span></div>
+      <div><b>Teruji di TCL</b><span>Android TV &amp; Google TV</span></div>
+      <div><b>Indonesia / English</b><span>dua bahasa antarmuka</span></div>
+    </div>
+  </div>
+
+  <!-- ================= FITUR ================= -->
+  <section id="fitur" class="wrap">
+    <div class="sec-head">
+      <h2>Fokus satu hal: karaoke di TV rumah, tanpa ribet.</h2>
+      <p>Tidak ada studio rekaman, tidak ada menu yang membingungkan. MicKu dibuat untuk momen
+        keluarga berkumpul di depan TV dan seseorang berkata, “ayo, satu lagu lagi.”</p>
+    </div>
+    <div class="features">
+      <div class="feat-list">
+        <div class="feat">
+          <span class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM21 14v.01M14 21v.01M18 18h3v3h-3z"/></svg></span>
+          <div><h3>Pairing QR atau kode 6 digit, tanpa cloud</h3>
+          <p>Pindai QR di layar TV, atau masukkan kode pairing 6 digit. Kode bersifat sekali pakai
+            dan tidak disimpan, jadi orang lain di jaringan yang sama tidak bisa asal menyambung.</p></div>
+        </div>
+        <div class="feat">
+          <span class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 4v7M6 15v5M12 4v3M12 11v9M18 4v10M18 18v2"/><circle cx="6" cy="13" r="2"/><circle cx="12" cy="9" r="2"/><circle cx="18" cy="16" r="2"/></svg></span>
+          <div><h3>Audio Studio: EQ 5-band dan preset</h3>
+          <p>Atur volume, sensitivitas mikrofon, dan equalizer lima band — atau pilih preset
+            Ruang Tamu, Panggung, Studio, Dangdut, dan Karaoke, lalu bernyanyi.</p></div>
+        </div>
+        <div class="feat">
+          <span class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9l-4.6 1.4L12 15l-1.9-4.6L5.5 9l4.6-1.4z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>
+          <div><h3>Efek suara yang terasa panggung</h3>
+          <p>Echo dan reverb secukupnya membuat suara terasa lebih hidup di ruang keluarga,
+            tanpa terdengar berlebihan.</p></div>
+        </div>
+        <div class="feat">
+          <span class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.2 3.4-5 6.5-5s5.7 1.8 6.5 5"/><circle cx="17.5" cy="9" r="2.8"/><path d="M16.5 15.2c2.6.3 4.4 1.9 5 4.3"/></svg></span>
+          <div><h3>Duet dari HP masing-masing</h3>
+          <p>Bernyanyi berdua tanpa berebut satu mikrofon — pasangan duet menyambung dari
+            HP-nya sendiri ke TV yang sama.</p></div>
+        </div>
+        <div class="feat">
+          <span class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.7 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z"/></svg></span>
+          <div><h3>Bahasa Indonesia dan English</h3>
+          <p>Antarmuka HP dan TV tersedia dalam Bahasa Indonesia dan English, dengan mode
+            terang dan gelap yang mengikuti selera ruanganmu.</p></div>
+        </div>
+      </div>
+
+      <div class="glass audio-panel" aria-label="Contoh panel Audio Studio dengan EQ lima band">
+        <div class="ap-head"><b>Audio</b><span>Custom</span></div>
+        <div class="chips" aria-hidden="true">
+          <span>Ruang Tamu</span><span>Panggung</span><span>Studio</span><span>Dangdut</span><span class="on">Karaoke</span>
+        </div>
+        <div class="eq" aria-hidden="true">
+          <div class="band"><span class="val">+2,0</span><span class="track"><i style="bottom:68%"></i></span><span class="hz">60 Hz</span></div>
+          <div class="band"><span class="val">+1,5</span><span class="track"><i style="bottom:60%"></i></span><span class="hz">230 Hz</span></div>
+          <div class="band"><span class="val">+1,0</span><span class="track"><i style="bottom:55%"></i></span><span class="hz">910 Hz</span></div>
+          <div class="band"><span class="val">+1,0</span><span class="track"><i style="bottom:55%"></i></span><span class="hz">3,6 kHz</span></div>
+          <div class="band"><span class="val">−0,5</span><span class="track"><i style="bottom:44%"></i></span><span class="hz">14 kHz</span></div>
+        </div>
+        <p class="ap-note">Volume, sensitivitas, echo, dan reverb diatur dari HP sambil bernyanyi —
+          tidak perlu berjalan ke TV di tengah lagu.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CARA PASANG ================= -->
+  <section id="pasang" class="wrap">
+    <div class="sec-head">
+      <h2>Cara pasang, jujur dari awal.</h2>
+      <p>MicKu belum tersedia di Play Store. Pemasangannya manual dari file APK, dan Android
+        akan meminta izin khusus karena aplikasinya berasal dari luar Play Store. Itu normal —
+        ikuti langkahnya pelan-pelan.</p>
+    </div>
+    <div class="install">
+      <div class="glass">
+        <div class="i-head">
+          <span class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18.5h2"/></svg></span>
+          <div><h3>Di HP — MicKu Mobile</h3><span class="i-sub">v1.1.7 · untuk HP Android</span></div>
+        </div>
+        <ol class="steps">
+          <li><b>Unduh MicKu Mobile v1.1.7</b> dari tombol di atas halaman ini.</li>
+          <li><b>Buka file APK-nya.</b> Bila Android menampilkan peringatan, izinkan
+            <b>“Instal aplikasi tidak dikenal”</b> untuk browser atau pengelola file yang kamu pakai.</li>
+          <li><b>Pasang, lalu buka MicKu.</b> Beri izin mikrofon saat diminta — mikrofon hanya
+            aktif setelah kamu sendiri menekan tombol menghubungkan.</li>
+          <li><b>Pastikan HP dan TV berada di Wi-Fi yang sama</b>, lalu pindai QR di TV
+            atau masukkan kode pairing 6 digit.</li>
+        </ol>
+      </div>
+      <div class="glass">
+        <div class="i-head">
+          <span class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg></span>
+          <div><h3>Di TV — MicKu TV</h3><span class="i-sub">v1.1.7 · untuk Android TV / Google TV</span></div>
+        </div>
+        <ol class="steps">
+          <li><b>Unduh MicKu TV v1.1.7</b>, lalu buka file APK-nya di TV — misalnya lewat
+            pengelola file, atau dikirim dari HP.</li>
+          <li><b>Izinkan sumber tidak dikenal</b> untuk aplikasi yang membuka file tersebut,
+            bila TV memintanya.</li>
+          <li><b>Pasang dan buka MicKu TV.</b> Layar TV akan menampilkan QR dan kode
+            pairing 6 digit.</li>
+          <li><b>Pasangkan dari HP.</b> Setelah terhubung, suara HP keluar dari speaker TV
+            dan karaoke bisa dimulai.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="notice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>
+      <div><b>Soal pembaruan:</b> karena dipasang manual, MicKu tidak memperbarui dirinya sendiri.
+        Setiap versi baru, unduh ulang file APK-nya dari halaman ini dan pasang menimpa versi lama —
+        nama file selalu menyertakan nomor versi, misalnya <b>MicKu-Mobile-v1.1.7.apk</b>,
+        supaya tidak tertukar.</div>
+    </div>
+  </section>
+
+  <!-- ================= SYARAT TV ================= -->
+  <section id="syarat" class="wrap">
+    <div class="sec-head">
+      <h2>TV apa saja yang bisa?</h2>
+      <p>MicKu TV dibuat untuk sistem Android TV dan Google TV. Berikut batasnya, apa adanya —
+        supaya tidak ada yang mengunduh dengan harapan yang salah.</p>
+    </div>
+    <div class="compat">
+      <div class="row">
+        <span class="mark ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg></span>
+        <h3>Android TV &amp; Google TV</h3>
+        <p>Bisa dipasang. <b>Teruji di TCL Smart TV.</b> Merek Google TV lain — Xiaomi, Coocaa,
+          Sony, Philips, Sharp, Hisense — secara sistem seharusnya bisa, walau belum semuanya
+          diuji satu per satu. Dongle Google TV seperti Chromecast with Google TV juga termasuk.</p>
+      </div>
+      <div class="row">
+        <span class="mark no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+        <h3>Samsung (Tizen) &amp; LG (webOS)</h3>
+        <p>Tidak bisa. Kedua sistem itu bukan Android, jadi file APK MicKu TV tidak dapat
+          dipasang di sana.</p>
+      </div>
+      <div class="row">
+        <span class="mark ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg></span>
+        <h3>TV lama non-smart</h3>
+        <p>Bisa, dengan tambahan dongle Google TV yang dicolokkan ke port HDMI —
+          MicKu TV dipasang di dongle tersebut.</p>
+      </div>
+      <div class="row">
+        <span class="mark ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4.5 12.5 5 5 10-11"/></svg></span>
+        <h3>Satu jaringan Wi-Fi</h3>
+        <p>HP dan TV harus berada di jaringan Wi-Fi yang sama, karena suara berjalan
+          langsung di jaringan lokal rumahmu — bukan lewat internet.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= VERSI ================= -->
+  <section id="versi" class="wrap">
+    <div class="sec-head">
+      <h2>Catatan perubahan versi.</h2>
+      <p>MicKu dikembangkan bertahap dan diuji di perangkat sungguhan. Ini ringkasan versi
+        terakhirnya.</p>
+    </div>
+    <div class="versions">
+      <div class="glass">
+        <span class="v-tag"><i></i>Dalam persiapan — contoh</span>
+        <h3>v1.1.7 · Aurora Glass Premium</h3>
+        <span class="v-sub">MicKu Mobile &amp; MicKu TV</span>
+        <ul>
+          <li>Tampilan Aurora Glass Premium di semua layar HP dan TV: permukaan kaca tipis,
+            cahaya emerald–teal–violet yang lebih terkendali.</li>
+          <li>Tombol mode gelap/terang langsung di pojok kanan atas Beranda.</li>
+          <li>Menu “Dukung MicKu via Saweria” di Pengaturan.</li>
+        </ul>
+      </div>
+      <div class="glass">
+        <span class="v-tag live"><i></i>Versi teruji terakhir</span>
+        <h3>v1.1.6</h3>
+        <span class="v-sub">MicKu Mobile &amp; MicKu TV</span>
+        <ul>
+          <li>Tombol “Hubungkan ke TV” terbaca jelas di mode terang maupun gelap.</li>
+          <li>Kode pairing rata kiri, sejajar alamat IP.</li>
+          <li>Ikon status bar mengikuti tema aplikasi.</li>
+          <li>Chip preset Audio, track slider, dan EQ mode terang diperjelas.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= PRIVASI ================= -->
+  <section id="privasi" class="wrap">
+    <div class="sec-head">
+      <h2>Suara kamu tetap di rumahmu.</h2>
+      <p>Mikrofon adalah hal yang sensitif. MicKu dirancang supaya kamu tidak perlu
+        mempercayai server siapa pun.</p>
+    </div>
+    <div class="privacy">
+      <div class="glass">
+        <span class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="m9 11.5 2.2 2.2L15.5 9.4"/></svg></span>
+        <h3>Dikirim lokal, tidak dikumpulkan</h3>
+        <p>Suara dikirim langsung dari HP ke TV lewat jaringan Wi-Fi rumah. Tidak ada server
+          MicKu yang menerima, menyimpan, atau mengolah suaramu.</p>
+      </div>
+      <div class="glass">
+        <span class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/><path d="m4 4 16 16"/></svg></span>
+        <h3>Mic hanya aktif atas tindakanmu</h3>
+        <p>Mikrofon tidak pernah menyala sendiri. Ia aktif setelah pairing berhasil dan kamu
+          menekan tombol menghubungkan — dan berhenti saat kamu memutuskannya.</p>
+      </div>
+      <div class="glass">
+        <span class="f-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4"/></svg></span>
+        <h3>Kode pairing tidak disimpan</h3>
+        <p>Kode 6 digit bersifat sekali pakai untuk satu sesi pemasangan. Setelah terhubung,
+          kode itu tidak disimpan untuk dipakai ulang.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= DUKUNGAN ================= -->
+  <div class="wrap">
+    <div class="glass support">
+      <div class="ring" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S3.5 15.4 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.8-8.5 10.9-8.5 10.9Z"/></svg>
+      </div>
+      <h2>Dukung MicKu via Saweria</h2>
+      <p>MicKu dibuat dan dirawat oleh satu orang, di sela pekerjaan dan waktu keluarga.
+        Kalau aplikasi ini membuat malam karaoke di rumahmu lebih seru, dukungan kecilmu
+        sangat berarti untuk pengembangannya.</p>
+      <a class="btn btn-primary" href="https://saweria.co/dianhendrianto" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S3.5 15.4 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.8-8.5 10.9-8.5 10.9Z"/></svg>
+        Dukung via Saweria
+      </a>
+      <p class="addr">saweria.co/dianhendrianto</p>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="#atas">
+        <span class="ring" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg></span>
+        MicKu
+      </a>
+      <p class="who"><b>DH Project</b> oleh Dian Hendrianto.<br>
+        Your Phone. Your Microphone. Your Karaoke.</p>
+    </div>
+    <div class="links">
+      <a href="mailto:hendriantodian@gmail.com">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>
+        hendriantodian@gmail.com</a>
+      <span class="foot-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M16 12v1.5a2.5 2.5 0 0 0 5 0V12a9 9 0 1 0-3.5 7.1"/></svg>
+        Threads · @dianhendrianto</span>
+      <a href="https://saweria.co/dianhendrianto" target="_blank" rel="noopener">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S3.5 15.4 3.5 9.6A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.5 2.9c0 5.8-8.5 10.9-8.5 10.9Z"/></svg>
+        Saweria · saweria.co/dianhendrianto</a>
+    </div>
+    <p class="fine">© <span id="year">2026</span> DH Project · Dian Hendrianto. Halaman ini adalah contoh situs:
+      MicKu belum dirilis ke publik dan tombol unduhnya belum terhubung ke file asli.</p>
+  </div>
+</footer>
+
+<!-- Modal tombol unduh contoh -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="ring" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg>
+    </div>
+    <h3 id="modalTitle">Ini tombol contoh</h3>
+    <p id="modalText">MicKu belum dirilis, jadi belum ada file yang bisa diunduh dari halaman contoh ini.</p>
+    <button class="btn btn-primary" type="button" id="modalClose">Mengerti</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  /* Sakelar terang / gelap — bawaan gelap premium */
+  var root = document.documentElement;
+  document.getElementById("themeToggle").addEventListener("click", function(){
+    root.setAttribute("data-theme",
+      root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+  });
+
+  /* QR contoh (pola dekoratif, bukan kode pairing sungguhan) */
+  var qr = document.getElementById("qr");
+  var N = 25, seed = 20261216, cells = "";
+  function rnd(){ seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+  function finder(x, y){
+    return '<rect x="'+x+'" y="'+y+'" width="7" height="7" rx="1.4" fill="#101613"/>'
+         + '<rect x="'+(x+1)+'" y="'+(y+1)+'" width="5" height="5" rx="1" fill="#f7faf8"/>'
+         + '<rect x="'+(x+2)+'" y="'+(y+2)+'" width="3" height="3" rx=".7" fill="#101613"/>';
+  }
+  for (var y = 0; y < N; y++) for (var x = 0; x < N; x++) {
+    var inFinder = (x < 8 && y < 8) || (x > N - 9 && y < 8) || (x < 8 && y > N - 9);
+    if (!inFinder && rnd() > 0.52)
+      cells += '<rect x="'+x+'" y="'+y+'" width="1" height="1" rx=".22" fill="#101613"/>';
+  }
+  qr.innerHTML = cells + finder(0,0) + finder(N-7,0) + finder(0,N-7);
+
+  /* Tombol unduh contoh */
+  var overlay = document.getElementById("overlay");
+  var modalText = document.getElementById("modalText");
+  var closeBtn = document.getElementById("modalClose");
+  var lastFocus = null;
+  document.querySelectorAll("[data-download]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      lastFocus = btn;
+      modalText.textContent = "“" + btn.getAttribute("data-download") +
+        "” belum dirilis, jadi tombol ini belum terhubung ke file APK asli. " +
+        "Nanti, di situs sungguhannya, tombol inilah yang mengunduh file-nya.";
+      overlay.classList.add("open");
+      closeBtn.focus();
+    });
+  });
+  function closeModal(){
+    overlay.classList.remove("open");
+    if (lastFocus) lastFocus.focus();
+  }
+  closeBtn.addEventListener("click", closeModal);
+  overlay.addEventListener("click", function(e){ if (e.target === overlay) closeModal(); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && overlay.classList.contains("open")) closeModal();
+  });
+
+  document.getElementById("year").textContent = new Date().getFullYear();
+})();
+</script>
+</body>
+</html>
